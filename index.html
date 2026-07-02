@@ -1,0 +1,702 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Survey Logic Usability Prototype</title>
+  <style>
+    :root {
+      --blue: #07265c;
+      --blue-2: #123a78;
+      --teal: #24a9bd;
+      --teal-soft: #e8f7f9;
+      --purple: #7c3aed;
+      --purple-soft: #f2eafe;
+      --green: #14885f;
+      --green-soft: #e9f8f1;
+      --amber: #b7791f;
+      --amber-soft: #fff7e6;
+      --red: #b42318;
+      --red-soft: #fff0ee;
+      --ink: #172033;
+      --muted: #667085;
+      --line: #d9dee8;
+      --panel: #ffffff;
+      --canvas: #f7f6f1;
+      --shadow: 0 20px 60px rgba(7, 38, 92, .18);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--canvas);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    button, select, input { font: inherit; }
+    button { cursor: pointer; }
+
+    .app {
+      display: grid;
+      grid-template-columns: 280px minmax(620px, 1fr);
+      min-height: 100vh;
+    }
+
+    aside {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow: auto;
+      background: rgba(255, 255, 255, .82);
+      backdrop-filter: blur(18px);
+      border-right: 1px solid var(--line);
+    }
+
+    .toc { padding: 22px 18px; }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 24px;
+      color: var(--blue);
+      font-weight: 800;
+      letter-spacing: -.02em;
+    }
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      color: white;
+      background: var(--blue);
+      border-radius: 11px;
+    }
+
+    .toc-section-title {
+      margin: 18px 8px 8px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+    }
+
+    .toc-page, .toc-step {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 10px 12px;
+      color: var(--ink);
+      background: transparent;
+      border: 0;
+      border-radius: 14px;
+      text-align: left;
+    }
+    .toc-page.active, .toc-page:hover, .toc-step:hover { background: #eef2f7; }
+    .toc-page span:first-child { font-weight: 800; }
+    .toc-page small, .toc-step small { display: block; color: var(--muted); font-size: 12px; }
+    .toc-step { margin-left: 10px; width: calc(100% - 10px); }
+    .toc-icon {
+      display: grid;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      color: var(--blue);
+      background: var(--teal-soft);
+      border-radius: 10px;
+      flex: none;
+    }
+    .toc-step-text { min-width: 0; }
+    .toc-step-text strong, .toc-step-text span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .toc-step-text strong { font-size: 12px; color: var(--blue-2); }
+    .toc-step-text span { font-size: 14px; font-weight: 600; }
+
+    main { padding: 28px 36px 56px; }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .crumb { color: var(--muted); font-size: 14px; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { margin-bottom: 6px; color: var(--blue); font-size: 30px; letter-spacing: -.04em; }
+    .subtitle { margin: 0; color: var(--muted); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 38px;
+      padding: 9px 14px;
+      color: var(--blue);
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      font-weight: 750;
+      box-shadow: 0 1px 1px rgba(7, 38, 92, .04);
+    }
+    .btn.primary { color: white; background: var(--blue); border-color: var(--blue); }
+    .btn.teal { color: var(--blue); background: var(--teal-soft); border-color: #b9e6ec; }
+    .btn.ghost { background: transparent; box-shadow: none; }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+    .page {
+      margin: 0 auto;
+      max-width: 850px;
+    }
+    .page-header {
+      padding: 22px;
+      margin-bottom: 18px;
+      background: rgba(255,255,255,.72);
+      border: 1px solid rgba(255,255,255,.9);
+      border-radius: 24px;
+      box-shadow: 0 12px 35px rgba(7, 38, 92, .08);
+    }
+    .page-header-row { display: flex; justify-content: space-between; gap: 18px; align-items: flex-start; }
+    .page-kicker { color: var(--teal); font-size: 12px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; }
+
+    .logic-summary-list { display: grid; gap: 8px; margin-top: 14px; }
+    .logic-summary-list:empty { display: none; }
+    .question-logic-summaries { margin-top: 0; margin-bottom: 16px; }
+    .logic-chip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1px solid #bfe5eb;
+      background: var(--teal-soft);
+      color: var(--blue);
+      font-size: 14px;
+      font-weight: 650;
+      text-align: left;
+    }
+    .logic-chip.branch { background: var(--purple-soft); border-color: #dcc9fb; color: #4c1d95; }
+    .logic-chip.skip { background: var(--amber-soft); border-color: #f4d79d; color: #7a4a0a; }
+    .logic-chip.visibility { background: var(--green-soft); border-color: #bdebd6; color: #0f6b4a; }
+    .logic-chip .chip-icon {
+      display: grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      background: rgba(255,255,255,.72);
+      flex: none;
+    }
+    .logic-chip .chip-copy { flex: 1; min-width: 0; }
+    .logic-chip .chip-copy span { display: block; color: rgba(23, 32, 51, .7); font-size: 12px; font-weight: 650; }
+    .logic-chip .chip-edit { color: currentColor; font-size: 13px; font-weight: 850; }
+
+    .question-card {
+      position: relative;
+      margin-top: 18px;
+      padding: 24px;
+      background: var(--panel);
+      border: 1px solid rgba(255,255,255,.9);
+      border-radius: 24px;
+      box-shadow: 0 12px 35px rgba(7, 38, 92, .08);
+    }
+    .question-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+    .step-pill {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      padding: 7px 11px;
+      color: var(--blue);
+      background: #f3f6fb;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .question-title { margin: 0 0 16px; color: var(--blue); font-size: 24px; line-height: 1.18; letter-spacing: -.03em; }
+    .choices { display: grid; gap: 10px; max-width: 500px; }
+    .choice {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      padding: 12px 14px;
+      background: #fbfcff;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+    }
+    .radio { width: 18px; height: 18px; border: 2px solid #98a2b3; border-radius: 50%; }
+
+    .empty-state {
+      padding: 36px;
+      color: var(--muted);
+      text-align: center;
+      border: 2px dashed var(--line);
+      border-radius: 22px;
+      background: rgba(255,255,255,.45);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+      background: rgba(15, 23, 42, .42);
+      z-index: 10;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: min(920px, 100%);
+      max-height: min(860px, calc(100vh - 56px));
+      overflow: auto;
+      background: white;
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 24px;
+      border-bottom: 1px solid var(--line);
+    }
+    .modal-kicker { margin-bottom: 4px; color: var(--teal); font-size: 12px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; }
+    .modal-title { margin: 0; color: var(--blue); font-size: 28px; letter-spacing: -.04em; }
+    .modal-body { padding: 24px; }
+    .modal-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 18px 24px 24px;
+      border-top: 1px solid var(--line);
+    }
+
+    .logic-type-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .type-card {
+      display: block;
+      position: relative;
+      padding: 16px;
+      background: #fbfcff;
+      border: 2px solid var(--line);
+      border-radius: 18px;
+      min-height: 144px;
+    }
+    .type-card.disabled { opacity: .45; cursor: not-allowed; }
+    .type-card input { position: absolute; opacity: 0; pointer-events: none; }
+    .type-card:has(input:checked) { border-color: var(--teal); background: var(--teal-soft); }
+    .type-card-icon { display: grid; place-items: center; width: 42px; height: 42px; margin-bottom: 12px; color: var(--blue); background: white; border-radius: 14px; box-shadow: 0 1px 4px rgba(7, 38, 92, .08); }
+    .type-card strong { display: block; color: var(--blue); font-size: 16px; }
+    .type-card span { display: block; margin-top: 6px; color: var(--muted); font-size: 13px; line-height: 1.35; }
+
+    .builder {
+      display: grid;
+      gap: 16px;
+      margin-top: 18px;
+    }
+    .builder-section {
+      padding: 16px;
+      background: #fbfcff;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+    }
+    .builder-section h3 { margin-bottom: 8px; color: var(--blue); font-size: 16px; }
+    .form-row { display: grid; grid-template-columns: 190px 1fr; gap: 12px; align-items: center; margin-top: 10px; }
+    label.form-label { color: var(--muted); font-size: 13px; font-weight: 800; }
+    select, input[type="text"] {
+      width: 100%;
+      padding: 10px 12px;
+      color: var(--ink);
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+    .condition-preview {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      padding: 12px;
+      margin-top: 12px;
+      background: var(--teal-soft);
+      border: 1px solid #bfe5eb;
+      border-radius: 14px;
+      color: var(--blue);
+      font-weight: 650;
+    }
+    .token {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 9px;
+      color: var(--blue);
+      background: white;
+      border: 1px solid #bfe5eb;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .hidden { display: none !important; }
+
+    @media (max-width: 1100px) {
+      .app { grid-template-columns: 240px 1fr; }
+      .logic-type-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="toc" aria-label="Table of contents">
+      <div class="brand"><span class="brand-mark">↳</span> Logic prototype</div>
+      <div class="toc-section-title">Pages</div>
+      <button class="toc-page active"><span>Participant background</span><small>3 questions</small></button>
+      <button class="toc-step" data-scroll="q1"><span class="toc-icon">?</span><span class="toc-step-text"><strong>1.1</strong><span>What is your role?</span></span></button>
+      <button class="toc-step" data-scroll="q2"><span class="toc-icon">?</span><span class="toc-step-text"><strong>1.2</strong><span>Which tools do you use?</span></span></button>
+      <button class="toc-step" data-scroll="q3"><span class="toc-icon">✎</span><span class="toc-step-text"><strong>1.3</strong><span>Anything else?</span></span></button>
+      <button class="toc-page"><span>Research follow-up</span><small>Follow-up questions</small></button>
+      <button class="toc-page"><span>Thank you screen</span><small>End of survey</small></button>
+    </aside>
+
+    <main>
+      <div class="topbar">
+        <div>
+          <div class="crumb">Surveys / Usability study / Draft</div>
+          <h1>Logic builder usability prototype</h1>
+          <p class="subtitle">Click Add logic on a question or page header. This prototype saves fake logic locally in the page.</p>
+        </div>
+        <button class="btn ghost" id="resetPrototype">Reset prototype</button>
+      </div>
+
+      <section class="page">
+        <header class="page-header" id="page1">
+          <div class="page-header-row">
+            <div>
+              <div class="page-kicker">Participant background</div>
+              <h2>Participant background</h2>
+              <p class="subtitle">Logic applied to a page should appear here, at the top of the page.</p>
+            </div>
+            <button class="btn teal" data-open-logic="page" data-target="page1">＋ Add page logic</button>
+          </div>
+          <div class="logic-summary-list" id="pageLogicSummaries"></div>
+        </header>
+
+        <article class="question-card" id="q1" data-question-title="What is your role?">
+          <div class="question-toolbar">
+            <span class="step-pill">1.1 · Multiple choice</span>
+            <button class="btn teal" data-open-logic="question" data-target="q1">＋ Add logic</button>
+          </div>
+          <div class="logic-summary-list question-logic-summaries" data-summary-for="q1"></div>
+          <h3 class="question-title">What is your role?</h3>
+          <div class="choices">
+            <div class="choice"><span class="radio"></span> Student</div>
+            <div class="choice"><span class="radio"></span> Faculty</div>
+            <div class="choice"><span class="radio"></span> Staff</div>
+          </div>
+        </article>
+
+        <article class="question-card" id="q2" data-question-title="Which tools do you use today?">
+          <div class="question-toolbar">
+            <span class="step-pill">1.2 · Checkboxes</span>
+            <button class="btn teal" data-open-logic="question" data-target="q2">＋ Add logic</button>
+          </div>
+          <div class="logic-summary-list question-logic-summaries" data-summary-for="q2"></div>
+          <h3 class="question-title">Which tools do you use today?</h3>
+          <div class="choices">
+            <div class="choice"><span class="radio"></span> Poll Everywhere</div>
+            <div class="choice"><span class="radio"></span> Canvas</div>
+            <div class="choice"><span class="radio"></span> Qualtrics</div>
+          </div>
+        </article>
+
+        <article class="question-card" id="q3" data-question-title="Anything else you want us to know?">
+          <div class="question-toolbar">
+            <span class="step-pill">1.3 · Long answer</span>
+            <button class="btn teal" data-open-logic="question" data-target="q3">＋ Add logic</button>
+          </div>
+          <div class="logic-summary-list question-logic-summaries" data-summary-for="q3"></div>
+          <h3 class="question-title">Anything else you want us to know?</h3>
+          <div class="empty-state">Long answer text field placeholder</div>
+        </article>
+      </section>
+    </main>
+
+  </div>
+
+  <div class="modal-backdrop" id="logicModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <div class="modal-kicker" id="modalKicker">Question logic</div>
+          <h2 class="modal-title" id="modalTitle">What should logic do here?</h2>
+          <p class="subtitle" id="modalSubtitle">Choose a behavior, then configure the rule.</p>
+        </div>
+        <button class="btn" id="closeModal">Close</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="logic-type-grid" id="logicTypeGrid">
+          <label class="type-card" data-type-card="visibility">
+            <input type="radio" name="logicType" value="visibility" checked>
+            <span class="type-card-icon">👁</span>
+            <strong id="visibilityTitle">Show or hide this question</strong>
+            <span>Use this when the item itself should appear only for certain respondents.</span>
+          </label>
+
+          <label class="type-card" data-type-card="skip">
+            <input type="radio" name="logicType" value="skip">
+            <span class="type-card-icon">⤴</span>
+            <strong>Skip ahead from this answer</strong>
+            <span>Use this when an answer should jump respondents past later questions.</span>
+          </label>
+
+          <label class="type-card" data-type-card="branch">
+            <input type="radio" name="logicType" value="branch">
+            <span class="type-card-icon">⇄</span>
+            <strong>Branch to another page</strong>
+            <span>Page-level only. Send respondents to a later page based on an answer.</span>
+          </label>
+        </div>
+
+        <div class="builder">
+          <section class="builder-section" id="conditionSection">
+            <h3>When this is true</h3>
+            <div class="form-row">
+              <label class="form-label" for="sourceQuestion">Answer to</label>
+              <select id="sourceQuestion">
+                <option value="q1">1.1 What is your role?</option>
+                <option value="q2">1.2 Which tools do you use?</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <label class="form-label" for="operator">Matches</label>
+              <select id="operator">
+                <option value="is one of">is one of</option>
+                <option value="is not one of">is not one of</option>
+                <option value="is present">is present</option>
+              </select>
+            </div>
+            <div class="form-row" id="answerRow">
+              <label class="form-label" for="answerValue">Answer</label>
+              <select id="answerValue"></select>
+            </div>
+          </section>
+
+          <section class="builder-section" id="actionSection">
+            <h3 id="actionHeading">Then</h3>
+            <div class="form-row" id="visibilityActionRow">
+              <label class="form-label" for="visibilityMode">Action</label>
+              <select id="visibilityMode">
+                <option value="Show">Show</option>
+                <option value="Hide">Hide</option>
+              </select>
+            </div>
+            <div class="form-row hidden" id="skipActionRow">
+              <label class="form-label" for="skipTarget">Skip to</label>
+              <select id="skipTarget">
+                <option value="q2">1.2 Which tools do you use?</option>
+                <option value="q3">1.3 Anything else?</option>
+                <option value="end">End of page</option>
+              </select>
+            </div>
+            <div class="form-row hidden" id="branchActionRow">
+              <label class="form-label" for="branchTarget">Branch to</label>
+              <select id="branchTarget">
+                <option value="Research follow-up">Research follow-up</option>
+                <option value="Thank you screen">Thank you screen</option>
+              </select>
+            </div>
+          </section>
+
+          <div class="condition-preview" id="previewText"></div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn ghost" id="deleteLogic">Delete saved logic</button>
+        <div>
+          <button class="btn" id="cancelModal">Cancel</button>
+          <button class="btn primary" id="saveLogic">Save logic</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const questionAnswers = {
+      q1: ["Student", "Faculty", "Staff"],
+      q2: ["Poll Everywhere", "Canvas", "Qualtrics"]
+    };
+    const questionLabels = {
+      q1: "1.1 What is your role?",
+      q2: "1.2 Which tools do you use?",
+      q3: "1.3 Anything else?"
+    };
+    const targetLabels = { q2: questionLabels.q2, q3: questionLabels.q3, end: "End of page" };
+    const iconFor = { visibility: "👁", skip: "⤴", branch: "⇄" };
+
+    const state = { logic: [], editingId: null, context: "question", target: "q1" };
+    const modal = document.getElementById("logicModal");
+    const sourceQuestion = document.getElementById("sourceQuestion");
+    const operator = document.getElementById("operator");
+    const answerValue = document.getElementById("answerValue");
+    const answerRow = document.getElementById("answerRow");
+
+    function logicType() {
+      return document.querySelector("input[name='logicType']:checked").value;
+    }
+
+    function setLogicType(type) {
+      document.querySelector(`input[name='logicType'][value='${type}']`).checked = true;
+      updateTypeUI();
+    }
+
+    function openModal(context, target, existingId = null) {
+      state.context = context;
+      state.target = target;
+      state.editingId = existingId;
+
+      const existing = state.logic.find(item => item.id === existingId);
+      const isPage = context === "page";
+
+      document.getElementById("modalKicker").textContent = isPage ? "Page logic" : "Question logic";
+      document.getElementById("modalTitle").textContent = isPage ? "What should happen on this page?" : "What should logic do here?";
+      document.getElementById("visibilityTitle").textContent = isPage ? "Show or hide this page" : "Show or hide this question";
+      document.querySelector("[data-type-card='skip']").classList.toggle("disabled", isPage);
+      document.querySelector("input[value='skip']").disabled = isPage;
+      document.querySelector("[data-type-card='branch']").classList.toggle("disabled", !isPage);
+      document.querySelector("input[value='branch']").disabled = !isPage;
+
+      if (existing) {
+        setLogicType(existing.type);
+        sourceQuestion.value = existing.source;
+        operator.value = existing.operator;
+        updateAnswers();
+        answerValue.value = existing.answer;
+        document.getElementById("visibilityMode").value = existing.visibilityMode || "Show";
+        document.getElementById("skipTarget").value = existing.skipTarget || "q3";
+        document.getElementById("branchTarget").value = existing.branchTarget || "Research follow-up";
+      } else {
+        setLogicType(isPage ? "visibility" : "visibility");
+        sourceQuestion.value = target === "q1" ? "q1" : "q1";
+        updateAnswers();
+        document.getElementById("skipTarget").value = target === "q1" ? "q2" : "q3";
+      }
+
+      document.getElementById("deleteLogic").classList.toggle("hidden", !existing);
+      updateTypeUI();
+      modal.classList.add("open");
+    }
+
+    function closeModal() {
+      modal.classList.remove("open");
+      state.editingId = null;
+    }
+
+    function updateAnswers() {
+      answerValue.innerHTML = "";
+      questionAnswers[sourceQuestion.value].forEach(answer => {
+        const option = document.createElement("option");
+        option.value = answer;
+        option.textContent = answer;
+        answerValue.appendChild(option);
+      });
+      updatePreview();
+    }
+
+    function updateTypeUI() {
+      const type = logicType();
+      document.getElementById("visibilityActionRow").classList.toggle("hidden", type !== "visibility");
+      document.getElementById("skipActionRow").classList.toggle("hidden", type !== "skip");
+      document.getElementById("branchActionRow").classList.toggle("hidden", type !== "branch");
+      document.getElementById("actionHeading").textContent = type === "visibility" ? "Then show or hide" : type === "skip" ? "Then skip ahead" : "Then branch";
+      answerRow.classList.toggle("hidden", operator.value === "is present");
+      updatePreview();
+    }
+
+    function previewCopy(draft) {
+      const condition = `${questionLabels[draft.source]} ${draft.operator}` + (draft.operator === "is present" ? "" : ` ${draft.answer}`);
+      if (draft.type === "visibility") return `${draft.visibilityMode} ${draft.context === "page" ? "this page" : questionLabels[draft.target]} when ${condition}`;
+      if (draft.type === "skip") return `From ${questionLabels[draft.source]}, skip to ${targetLabels[draft.skipTarget]} when ${condition}`;
+      return `Branch to ${draft.branchTarget} when ${condition}`;
+    }
+
+    function currentDraft() {
+      return {
+        id: state.editingId || `logic-${Date.now()}`,
+        context: state.context,
+        target: state.target,
+        type: logicType(),
+        source: sourceQuestion.value,
+        operator: operator.value,
+        answer: answerValue.value,
+        visibilityMode: document.getElementById("visibilityMode").value,
+        skipTarget: document.getElementById("skipTarget").value,
+        branchTarget: document.getElementById("branchTarget").value
+      };
+    }
+
+    function updatePreview() {
+      const draft = currentDraft();
+      document.getElementById("previewText").innerHTML = `<span class="token">Preview</span> ${previewCopy(draft)}`;
+    }
+
+    function saveLogic() {
+      const draft = currentDraft();
+      const index = state.logic.findIndex(item => item.id === draft.id);
+      if (index >= 0) state.logic[index] = draft;
+      else state.logic.push(draft);
+      renderLogic();
+      closeModal();
+    }
+
+    function deleteLogic() {
+      state.logic = state.logic.filter(item => item.id !== state.editingId);
+      renderLogic();
+      closeModal();
+    }
+
+    function chip(item) {
+      const button = document.createElement("button");
+      button.className = `logic-chip ${item.type}`;
+      button.innerHTML = `<span class="chip-icon">${iconFor[item.type]}</span><span class="chip-copy">${previewCopy(item)}<span>${item.type === "skip" ? "Skip originates from the trigger question" : item.context === "page" ? "Page-level logic" : "Question-level logic"}</span></span><span class="chip-edit">Edit</span>`;
+      button.addEventListener("click", () => openModal(item.context, item.target, item.id));
+      return button;
+    }
+
+    function renderLogic() {
+      document.querySelectorAll(".logic-summary-list").forEach(el => el.innerHTML = "");
+      state.logic.forEach(item => {
+        const container = item.context === "page" ? document.getElementById("pageLogicSummaries") : document.querySelector(`[data-summary-for='${item.type === "skip" ? item.source : item.target}']`);
+        if (container) container.appendChild(chip(item));
+      });
+      const stateBox = document.getElementById("stateBox");
+      if (stateBox) stateBox.textContent = state.logic.length ? JSON.stringify(state.logic, null, 2) : "No logic saved yet.";
+    }
+
+    document.querySelectorAll("[data-open-logic]").forEach(button => {
+      button.addEventListener("click", () => openModal(button.dataset.openLogic, button.dataset.target));
+    });
+    document.querySelectorAll("input[name='logicType']").forEach(input => input.addEventListener("change", updateTypeUI));
+    [sourceQuestion, operator, answerValue, document.getElementById("visibilityMode"), document.getElementById("skipTarget"), document.getElementById("branchTarget")].forEach(el => el.addEventListener("change", updateTypeUI));
+    sourceQuestion.addEventListener("change", updateAnswers);
+    document.getElementById("closeModal").addEventListener("click", closeModal);
+    document.getElementById("cancelModal").addEventListener("click", closeModal);
+    document.getElementById("saveLogic").addEventListener("click", saveLogic);
+    document.getElementById("deleteLogic").addEventListener("click", deleteLogic);
+    document.getElementById("resetPrototype").addEventListener("click", () => { state.logic = []; renderLogic(); });
+    document.querySelectorAll("[data-scroll]").forEach(button => button.addEventListener("click", () => document.getElementById(button.dataset.scroll).scrollIntoView({ behavior: "smooth", block: "center" })));
+    modal.addEventListener("click", event => { if (event.target === modal) closeModal(); });
+    document.addEventListener("keydown", event => { if (event.key === "Escape") closeModal(); });
+    updateAnswers();
+    renderLogic();
+  </script>
+</body>
+</html>
